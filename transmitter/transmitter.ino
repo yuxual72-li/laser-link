@@ -7,15 +7,15 @@
 // Serial Monitor: 9600 baud, line ending "Newline".
 //   Type any message to send it.
 //   "demo" -> sends "Hello Observable Space!"
-//   "test" -> sends 500 pseudo-random bytes; the receiver reports the bit error rate
+//   "test" -> sends 50 pseudo-random bytes; the receiver reports the bit error rate
 //   "on" / "off" -> hold the laser on or off (for aligning; watch the receiver's red LED)
 //
 // Frame per byte: start bit (laser ON), 8 data bits (LSB first), 2 stop bits (laser OFF).
 // BIT_US must be the same on the transmitter and the receiver.
 
 const int LASER_PIN = 8;
-const unsigned long BIT_US = 5000;  // 5000 us per bit = 200 bits per second
-const unsigned int TEST_BYTES = 500;
+const unsigned long BIT_US = 50000;  // 50 ms per bit = 20 bits per second (matches the photoresistor receiver)
+const unsigned int TEST_BYTES = 50;
 const uint8_t TEST_START = 0x02;    // tells the receiver a test is starting
 
 uint16_t lfsrState;

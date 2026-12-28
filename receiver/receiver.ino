@@ -1,35 +1,39 @@
-// Laser Link v2 - RECEIVER (Arduino Uno R4)
+
+// Laser Link v2 - RECEIVER (Arduino Nano R4) - photoresistor version
 // Listens for laser pulses from the transmitter board and decodes them back into text.
 //
-// Wiring:
-//   Laser receiver module:  VCC -> 5V,  OUT -> pin 2,  GND -> GND
+// Wiring (voltage divider):
+//   5V -> photoresistor -> A0 -> 10k resistor -> GND
+//   More light on the photoresistor = higher reading on A0.
 //
-// Serial Monitor: 9600 baud.
+// Serial Monitor: 9600 baud, line ending "Newline".
 //   Received text is printed automatically.
 //   When the transmitter runs "test", this board prints the bit error rate.
+//   Type "raw" to print the A0 reading 5 times per second (use it to set LIGHT_THRESHOLD).
+//   Type "raw" again to stop.
 //
 // The receiver has no shared clock with the transmitter. It waits for the
 // start bit (laser turns ON), then samples each bit in the middle of its time slot.
-// BIT_US must be the same on the transmitter and the receiver.
-
-const int SENSOR_PIN = 2;
-
-// Some receiver modules read HIGH when lit, others read LOW.
-// If you get garbage or nothing, flip this and re-upload.
-const bool LIGHT_READS_HIGH = true;
-
-const unsigned long BIT_US = 5000;  // must match the transmitter
-const unsigned int TEST_BYTES = 500;
+// BIT_US and TEST_BYTES must be the same on the transmitter and the receiver.
+ 
+const int SENSOR_PIN = A0;
+ 
+// A0 reading above this = light. Run "raw", note the value with the laser ON and OFF,
+// and set this to roughly halfway between them.
+int LIGHT_THRESHOLD = 600;
+ 
+const unsigned long BIT_US = 50000;  // 50 ms per bit = 20 bits per second (photoresistors are slow)
+const unsigned int TEST_BYTES = 50;
 const uint8_t TEST_START = 0x02;
-const unsigned long TEST_TIMEOUT_US = 500000;  // 0.5 s with no byte = signal lost
-
-const int NO_BYTE = -1;      // timed out waiting for a start bit
-const int FRAME_ERROR = -2;  // stop bit was not dark
-const int GLITCH = -3;       // light vanished before the middle of the start bit
-
+const unsigned long TEST_TIMEOUT_US = BIT_US * 30;  // no start bit for this long = signal lost
+ 
+const int NO_BYTE = -1;
+const int FRAME_ERROR = -2;
+const int GLITCH = -3;
+ 
 uint16_t lfsrState;
-unsigned long framingErrors = 0;
-
+bool rawMode = false;
+ 
 // Same generator as the transmitter.
 uint8_t nextTestByte() {
   lfsrState ^= lfsrState << 7;
@@ -37,50 +41,48 @@ uint8_t nextTestByte() {
   lfsrState ^= lfsrState << 8;
   return (uint8_t)(lfsrState & 0xFF);
 }
-
+ 
 bool lightDetected() {
-  int v = digitalRead(SENSOR_PIN);
-  return LIGHT_READS_HIGH ? (v == HIGH) : (v == LOW);
+  return analogRead(SENSOR_PIN) > LIGHT_THRESHOLD;
 }
-
+ 
 void waitUntil(unsigned long t) {
   while ((long)(micros() - t) < 0) {
   }
 }
-
-// Wait for a start bit, then read one byte.
-// timeoutUs = 0 means wait forever.
+ 
+// Wait for a start bit, then read one byte. timeoutUs = 0 means wait forever.
 int readByte(unsigned long timeoutUs) {
   unsigned long waitStart = micros();
   while (!lightDetected()) {
     if (timeoutUs > 0 && (micros() - waitStart) > timeoutUs) return NO_BYTE;
+    if (Serial.available()) return NO_BYTE;  // let loop() handle typed commands
   }
   unsigned long start = micros();
-
+ 
   waitUntil(start + BIT_US / 2);
   if (!lightDetected()) return GLITCH;
-
+ 
   uint8_t data = 0;
   for (int i = 0; i < 8; i++) {
     waitUntil(start + BIT_US * (i + 1) + BIT_US / 2);
     if (lightDetected()) data |= (1 << i);
   }
-
+ 
   waitUntil(start + BIT_US * 9 + BIT_US / 2);
   if (lightDetected()) {
-    framingErrors++;
     while (lightDetected()) {
     }  // wait for the beam to go dark before listening again
     return FRAME_ERROR;
   }
   return data;
 }
-
+ 
 void runTest() {
   lfsrState = 0xACE1;
   unsigned long bitErrors = 0;
   unsigned int received = 0;
-
+ 
   for (unsigned int n = 0; n < TEST_BYTES; n++) {
     uint8_t expected = nextTestByte();
     int b = readByte(TEST_TIMEOUT_US);
@@ -92,12 +94,12 @@ void runTest() {
     }
     received++;
     if (b < 0) {
-      bitErrors += 8;  // count a broken frame as a fully wrong byte
+      bitErrors += 8;
     } else {
       bitErrors += __builtin_popcount((uint8_t)b ^ expected);
     }
   }
-
+ 
   unsigned long totalBits = (unsigned long)received * 8;
   Serial.println();
   Serial.print("TEST: received ");
@@ -113,16 +115,31 @@ void runTest() {
   }
   Serial.println();
 }
-
+ 
 void setup() {
-  pinMode(SENSOR_PIN, INPUT);
   Serial.begin(9600);
-  Serial.println("Receiver ready. Waiting for laser data...");
+  Serial.println("Receiver ready (photoresistor on A0). Type \"raw\" to see light readings.");
 }
-
+ 
 void loop() {
+  if (Serial.available()) {
+    String cmd = Serial.readStringUntil('\n');
+    cmd.trim();
+    if (cmd == "raw") {
+      rawMode = !rawMode;
+      Serial.println(rawMode ? "Raw mode ON (type raw again to stop)" : "Raw mode OFF, listening for data");
+    }
+    return;
+  }
+ 
+  if (rawMode) {
+    Serial.println(analogRead(SENSOR_PIN));
+    delay(200);
+    return;
+  }
+ 
   int b = readByte(0);
-  if (b == GLITCH || b == FRAME_ERROR) return;
+  if (b < 0) return;
   if (b == TEST_START) {
     runTest();
     return;
