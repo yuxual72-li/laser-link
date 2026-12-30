@@ -1,16 +1,12 @@
-# laser-link
-Send text over a laser beam with Arduino and measure the bit error rate 
 # Laser Link
 
 A one-way laser communication link between two Arduino boards. The transmitter sends text by switching a laser on and off. The receiver reads the light with a photoresistor and turns it back into text.
 
 I built this to learn the basics behind free-space optical communication: how data is turned into light pulses, how a receiver finds the start of each byte without a shared clock, and how alignment, ambient light and sensor speed affect errors.
 
-![Receiver wiring from above](images/s.jpeg)
-![Photoresistor and 10k resistor close-up](images/receiver_closeup.jpeg)
-![Transmitter: UNO R3](images/transmitter.jpeg)
+![Full setup](images/setup.jpg)
 
-**Demo video:** [watch here](https://youtu.be/AONSxzF8Uuo)
+**Demo video:** [watch here](VIDEO_LINK)
 
 ## What it does
 
