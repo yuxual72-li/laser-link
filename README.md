@@ -8,7 +8,7 @@ I built this to learn the basics behind free-space optical communication: how da
 ![Photoresistor and resistor close-up](IMG_2554.jpeg)
 ![Transmitter: UNO R3](IMG_2574.jpeg)
 
-**Demo video:** [watch here](VIDEO_LINK)
+X**Demo video:** [watch here](https://youtu.be/AONSxzF8Uuo)
 
 ## What it does
 
@@ -47,7 +47,7 @@ Breadboard positions I used (Nano R4 straddling the center channel):
 | Photoresistor | j30, j31 |
 | 10 kΩ resistor | h31, h34 |
 
-![Receiver wiring](images/receiver_wiring.jpg)
+
 
 ## How the protocol works
 
@@ -72,12 +72,6 @@ The bit error rate test uses the same pseudo-random generator (xorshift, seed `0
 | `LIGHT_MAKES_READING_LOWER` | false | Photoresistor is on the 5V side |
 
 `BIT_US` must be the same on both boards.
-
-## Results
-
-| Speed | Bit error rate | Notes |
-|---|---|---|
-| 20 bits/s | RESULT | Lights off, paper tube around the sensor |
 
 ## Problems I ran into
 
