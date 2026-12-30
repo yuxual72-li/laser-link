@@ -4,7 +4,9 @@ A one-way laser communication link between two Arduino boards. The transmitter s
 
 I built this to learn the basics behind free-space optical communication: how data is turned into light pulses, how a receiver finds the start of each byte without a shared clock, and how alignment, ambient light and sensor speed affect errors.
 
-![Full setup](images/setup.jpg)
+![Receiver wiring from above](IMG_2557.jpeg)
+![Photoresistor and resistor close-up](IMG_2554.jpeg)
+![Transmitter: UNO R3](IMG_2574.jpeg)
 
 **Demo video:** [watch here](VIDEO_LINK)
 
